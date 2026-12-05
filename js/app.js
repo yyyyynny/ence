@@ -432,6 +432,9 @@ const App={
       if(!bump) return; /* 플래시카드 수동 저장: 이미 있으면 아무 변화 없음 */
       existing.failCount = Math.min((existing.failCount || 1) + 1, 3);
       existing.qData = qData;
+      /* 본문도 새로 만든 것으로 바꾼다 — 안 바꾸면 노트 문구를 고쳐도(예: 지시약 「표 기준」)
+         이미 저장된 노트는 다시 틀려도 옛 문구를 계속 보인다 */
+      existing.html = h;
       if(key) existing.key = key;
       this.state.wrongNotes = this.state.wrongNotes.filter(n => n.id !== existing.id);
       this.state.wrongNotes.unshift(existing);
