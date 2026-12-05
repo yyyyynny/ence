@@ -923,8 +923,19 @@ const App={
       html += `<p class="dia-exp" style="margin:var(--s-5) 2px 10px"><b>이온식</b> <b>${ions.length}개</b>.</p>`
         + this.arrangeHintEntries(ionEntries,'이온식',ionQuizMode);
     }
+    /* 지시약 색 문제(23번)는 「이 앱의 지시약 표」를 기준으로 묻는다 — 그 표가 앱 안에서 보여야
+       학생이 무엇을 기준으로 답하는지 안다. 이 구역에 그 모드가 있을 때만 붙인다.
+       .reaction-item 을 쓰지 않는 이유: checkReferenceList 가 그 개수를 반응식+이온식으로 센다. */
+    const hasIndicators = modesInSection(sec).includes(23);
+    if(hasIndicators){
+      html += `<p class="dia-exp" style="margin:var(--s-5) 2px 10px"><b>지시약 표</b> — 지시약 색 문제는 이 표를 기준으로 채점해요. `+
+        `실제 색은 용액이 얼마나 강한 산성·염기성인지에 따라 달라질 수 있어요.</p>`+
+        INDICATORS.map(ind=>`<p class="dia-exp" style="margin:0 2px 6px;word-break:keep-all"><b>${ind.name}</b> `+
+          ['산성','중성','염기성'].map(e=>`${e} ${ind.c[e]}`).join(' · ')+`</p>`).join('');
+    }
     this.$.reactionList.innerHTML=html;
-    if(this.$.hintModalTitle) this.$.hintModalTitle.textContent = hasIons ? '반응식·이온식 목록' : '반응식 목록';
+    if(this.$.hintModalTitle) this.$.hintModalTitle.textContent =
+      (hasIons ? '반응식·이온식' : '반응식') + (hasIndicators ? '·지시약 표' : '') + ' 목록';
     this.renderHintSortChips();
     this.renderWrongNotes();
   },
@@ -2178,7 +2189,7 @@ const App={
     }
     else if(q.isMode23){
       /* 문제 화면처럼 「표 기준」을 밝힌다 — 노트만 보면 실제 용액 색으로 읽힌다 */
-      h=`<span class="eq-text eq-answer eq-answer-sm">${q.ind} · ${q.env} → ${q.blanks[0].answer} (지시약 표 기준)</span>`;
+      h=`<span class="eq-text eq-answer eq-answer-sm">${q.ind} · ${q.env} → ${q.blanks[0].answer} (이 앱 지시약 표 기준)</span>`;
     }
     else if(q.isMode10){
       const bd=BONDS[q.bondIdx];
@@ -2507,7 +2518,7 @@ const App={
       this.$.equationDisplay.innerHTML=
         /* 지시약과 액성은 제목(q.name)이 이미 말한다 — 여기서 또 쓰면 「중성」이 두 번 보인다.
            「표에서」를 밝히는 이유는 data.js INDICATOR_QS 머리말 참고 */
-        `<span class="eq-term"><span class="eq-text eq-unit">지시약 표의 색</span></span>`+
+        `<span class="eq-term"><span class="eq-text eq-unit">이 앱 지시약 표의 색</span></span>`+
         `<span class="eq-term">${this.renderBlankBox('M23',q.blanks[0].answer,'choice')}</span>`;
       return;
     }

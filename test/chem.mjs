@@ -229,6 +229,9 @@ pass(`이온식 ${ctx.IONS_WRITE.length}종 표기·전하`);
   for(const i of ctx.IONS_WRITE)
     if(i.sections.includes('ms') && (i.f.replace(/\^.*$/,'').match(/[A-Z]/g)||[]).length>1)
       fail('이온식',`${i.name} 다원자 이온이 중학 구역에 있음`);
+  /* 이온화식은 모두 → 로 그린다 — 일부만 이온화하는 약산·약염기가 끼면 강산처럼 읽힌다 */
+  for(const z of ctx.IONIZATIONS) if(['CH3COOH','H2CO3','H3PO4','NH3','HF'].includes(z.f))
+    fail('이온화식',`${z.name}은 일부만 이온화(⇌)하는데 →로 그려짐`);
   for(const q of ctx.INDICATOR_QS) if(!q.choices.includes(q.answer)) fail('지시약',`${q.ind} ${q.env} 답이 보기에 없음`);
   pass(`이온화식 ${ctx.IONIZATIONS.length}건 원자·전하 균형, 지시약 ${ctx.INDICATOR_QS.length}문제`);
 }
