@@ -4,7 +4,7 @@ import {globSync} from 'node:fs';
 const exe = globSync('/opt/pw-browsers/chromium-*/chrome-linux/chrome').sort().pop();
 let fail=0; const P=(n,e='')=>console.log('  PASS  '+n+' '+e); const F=(n,e='')=>{fail++;console.log('  FAIL  '+n+' '+e)};
 const b = await chromium.launch({executablePath: exe});
-const URL='file:///home/user/ence/index.html';
+const URL = new globalThis.URL('../index.html', import.meta.url).href;  /* 저장소가 어디에 있든 돈다 */
 
 for (const [stored, want] of [['dark','edit'],['night','edit'],['light','note'],['paper','note'],['contrast','contrast']]) {
   const ctx = await b.newContext({viewport:{width:390,height:844}});

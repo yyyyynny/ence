@@ -8,9 +8,9 @@
 
 const SECTIONS=[
   {id:'ms',  label:'중학',    sub:'중학교 과학',
-   note:'이온식(SO₄²⁻ 등)과 앙금 생성 반응은 2022 개정에서 중학교 과정에서 빠졌어요. 없어진 게 아니라 옮겨간 거라, 이온식은 「고2 화학」에, 앙금은 「심화」에 있어요.'},
+   note:'이온식은 Na⁺·Cl⁻ 같은 기본 이온까지 다뤄요. SO₄²⁻ 같은 다원자 이온과 이온화식(HCl → H⁺ + Cl⁻)은 「통합과학」에서 자세히 만나요. 앙금 생성 반응은 「심화」에 있어요.'},
   {id:'is1', label:'통합과학', sub:'고1',
-   note:'결합 차수(단일·이중·삼중)는 고2 「화학」에서 배워요.'},
+   note:'지시약의 색은 초등학교 5~6학년에서 처음 봤고, 여기서 BTB·메틸 오렌지까지 더해 다시 나와요. 결합 차수(단일·이중·삼중)는 고2 「화학」에서 배워요.'},
   {id:'chem',label:'고2 화학', sub:'고2 선택',
    note:'원자 구조와 오비탈은 2022 개정 「화학」에서 빠졌어요. 전자껍질에 2·8·18개가 들어가는 이유가 궁금하면 「심화」에 있어요.'},
   {id:'plus',label:'심화',    sub:'시험 범위 아님',
@@ -48,9 +48,17 @@ const MODES={
   /* 통합과학1 내용 요소는 이온 결합·공유 결합 둘뿐이다. 금속결합은 없고,
      결합 차수(단일·이중·삼중)라는 용어도 고2 「화학」 소관이라 여기서는 쓰지 않는다. */
   10:{section:'is1',name:'결합 맞추기', desc:'이온결합·공유결합', std:'10통과1-02-04'},
-  /* 2022 개정에서 중학교의 이온식이 빠졌지만 없어진 게 아니라 고2로 미뤄졌다.
-     [12화학04-03] 중화 반응의 양적 관계를 쓰려면 이온식이 필요하다. */
-  11:{section:'chem',name:'이온식 쓰기', desc:'중화 반응에 필요', std:'12화학04-03'},
+  /* 이온식은 한때 「중학에서 빠져 고2로 미뤄졌다」고 보고 고2 화학에 뒀다. 틀렸다 — 고시에
+     「이온식」이라는 낱말이 없을 뿐, 통합과학2의 산화·환원(전자의 이동)과 산·염기(아레니우스
+     정의)는 이온식 없이 쓸 수 없고 교과서도 그렇게 쓴다(data.js IONS_WRITE 머리말).
+     그래서 통합과학이 전부를 맡고, 중학은 기본 이온만 담은 21번이 맡는다.
+     모드 번호 11을 그대로 두는 이유: 이미 저장된 오답노트가 이 번호를 들고 있다. */
+  11:{section:'is1',name:'이온식 쓰기', desc:ionsInSection('is1').length+'개', std:'10통과2-01-03'},
+  21:{section:'ms', name:'이온식 쓰기', desc:'기본 이온 '+ionsInSection('ms').length+'개', std:'9과11-04'},
+  /* 교과서가 「HCl → ( ) + Cl⁻」처럼 이온 하나를 비워 두고 묻는 꼴 그대로다 */
+  22:{section:'is1',name:'이온화식', desc:'산·염기가 내놓는 이온', std:'10통과2-01-04'},
+  /* [10통과2-01-04] 해설: 중화 반응의 변화는 「용액의 온도 변화와 지시약의 색 변화만」 다룬다 */
+  23:{section:'is1',name:'지시약 색', desc:'리트머스·페놀프탈레인·BTB', std:'10통과2-01-04'},
   /* 결합 차수라는 용어 자체가 루이스 전자점식과 함께 고2 소관이라 통합과학이 아니라 여기 둔다 */
   12:{section:'chem',name:'결합 차수', desc:'단일·이중·삼중', std:'12화학02-03'},
   /* 심화 — 2022 개정 고시에 없는 내용. 구역 자체가 "시험 범위 아님"이라고 알려 준다. */
@@ -72,7 +80,7 @@ const MODES={
        desc 에 그 한 줄을 남긴다. */
   19:{section:'is1', name:'반응식 쓰기', desc:reactionsInSection('is1').length+'개', std:'10통과2-01-03'},
   20:{section:'chem',name:'반응식 쓰기', desc:'계수비 = 몰수비', std:'12화학01-03'},
-  16:{section:'is1', name:'플래시카드', custom:'flashcard', cards:['bond','group']},
+  16:{section:'is1', name:'플래시카드', custom:'flashcard', cards:['bond','group','ion']},
   17:{section:'chem',name:'플래시카드', custom:'flashcard', cards:['ion','order']},
   18:{section:'plus',name:'플래시카드', custom:'flashcard', cards:['precip','orbital']}
 };
@@ -86,6 +94,10 @@ function modesInSection(secId){
   return Object.keys(MODES).filter(m=>!MODES[m].parent && MODES[m].section===secId).map(Number);
 }
 function sectionMeta(secId){ return SECTIONS.find(s=>s.id===secId); }
+/* 그 구역에서 다루는 이온식만 — reactionsInSection과 같은 규칙(구역 표시가 없으면 전 구역) */
+function ionsInSection(secId){
+  return IONS_WRITE.filter(i=>!i.sections || !i.sections.length || i.sections.includes(secId));
+}
 /* 그 구역에서 다루는 반응식만. data.js의 REACTIONS[].sections를 해석하는 곳은 여기 하나다.
    전에는 어느 구역에 있든 16개 전부가 나왔다 — 중학 학생이 앙금 생성 반응의 계수를 맞췄는데,
    정작 이 앱은 앙금을 「심화(시험 범위 아님)」로 분류해 두고 있었다. 같은 앱이 두 말을 한 셈이다.
