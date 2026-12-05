@@ -2500,8 +2500,9 @@ const App={
     }
     if(q.isMode23){
       this.$.equationDisplay.innerHTML=
-        /* 지시약과 액성은 제목(q.name)이 이미 말한다 — 여기서 또 쓰면 「중성」이 두 번 보인다 */
-        `<span class="eq-term"><span class="eq-text eq-unit">색깔</span></span>`+
+        /* 지시약과 액성은 제목(q.name)이 이미 말한다 — 여기서 또 쓰면 「중성」이 두 번 보인다.
+           「표에서」를 밝히는 이유는 data.js INDICATOR_QS 머리말 참고 */
+        `<span class="eq-term"><span class="eq-text eq-unit">지시약 표의 색</span></span>`+
         `<span class="eq-term">${this.renderBlankBox('M23',q.blanks[0].answer,'choice')}</span>`;
       return;
     }
