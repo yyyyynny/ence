@@ -398,7 +398,11 @@ const App={
              남겨 두면 목록엔 보이는데 「다시 풀기」를 눌러도 아무 일이 안 일어난다
              (JSON.parse(undefined)에서 조용히 예외가 나고 끝 — 화면이 죽지 않아 더 헷갈린다).
              플래시카드 노트는 앞면 내용으로 카드를 되찾으므로 qData 없이도 살릴 수 있다. */
-          &&(isCardMode(n.mode)||(n.qData&&typeof n.qData==='object')));
+          &&(isCardMode(n.mode)||(n.qData&&typeof n.qData==='object'))
+          /* 문제 자료에서 뺀 항목의 노트는 버린다 — 노트는 문제를 통째로 들고 있어서, 남겨 두면
+             「다시 풀기」가 뺀 문제를 그대로 낸다(예: 아세트산 이온화식, data.js IONIZATIONS 머리말).
+             ponytail: 지금은 이온화식만 본다 — 다른 모드에서 자료를 뺄 때 같은 줄을 더한다. */
+          &&!(n.mode===22&&!IONIZATIONS.some(z=>z.f===n.qData.f)));
     }catch(e){}
     this.state.wrongNotes=list;
   },
