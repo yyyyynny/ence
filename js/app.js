@@ -1614,6 +1614,18 @@ const App={
     },50);
   },
 
+  /* 오답노트에서 다시 풀다 틀렸을 때 — 틀린 횟수를 올리고 본문도 지금 문구로 다시 만든다.
+     세 경로(시간 초과·연속 재풀이·단일 재풀이)가 각자 횟수만 올리던 것을 한 곳으로 모았다.
+     플래시카드 노트는 이 경로를 타지 않는다(문제 객체로 본문을 못 만든다). */
+  bumpRetryNote(q){
+    const note = this.state.wrongNotes.find(n => n.id === this.state.retryNoteId);
+    if(!note) return;
+    note.failCount = Math.min((note.failCount || 1) + 1, 3);
+    const h = this.wrongNoteHTML(q);
+    if(h) note.html = h;
+    this.saveNotes();
+    this.renderWrongNotes();
+  },
   timeOutForceWrong(){
     this.feedback('error');
     this.state.isAnswerRevealed=false;this.state.score.streak=0;this.state.score.wrong++;
@@ -1622,12 +1634,7 @@ const App={
     if(!this.state.retryNoteId) {
       this.generateBeautifulWrongNote(q);
     } else {
-      const note = this.state.wrongNotes.find(n => n.id === this.state.retryNoteId);
-      if(note) {
-        note.failCount = Math.min((note.failCount || 1) + 1, 3);
-        this.saveNotes();
-        this.renderWrongNotes();
-      }
+      this.bumpRetryNote(q);
     }
 
     this.renderAll(null);
@@ -2084,12 +2091,7 @@ const App={
       } else {
         this.feedback('error');
         if(!q.isTimedOut) {
-          const note = this.state.wrongNotes.find(n => n.id === this.state.retryNoteId);
-          if(note) {
-            note.failCount = Math.min((note.failCount || 1) + 1, 3);
-            this.saveNotes();
-            this.renderWrongNotes();
-          }
+          this.bumpRetryNote(q);
         }
         this.showWrongBlanks(q, ce);
       }
@@ -2115,12 +2117,7 @@ const App={
       } else {
         this.feedback('error');
         if(!q.isTimedOut) {
-          const note = this.state.wrongNotes.find(n => n.id === this.state.retryNoteId);
-          if(note) {
-            note.failCount = Math.min((note.failCount || 1) + 1, 3);
-            this.saveNotes();
-            this.renderWrongNotes();
-          }
+          this.bumpRetryNote(q);
         }
         this.showWrongBlanks(q, ce);
       }
@@ -2151,6 +2148,10 @@ const App={
   },
 
   generateBeautifulWrongNote(q){
+    this.saveWrongNote(this.state.currentMode,q.name,this.wrongNoteHTML(q),q);
+  },
+  /* 오답노트 본문. 처음 저장할 때와 재풀이에서 다시 틀렸을 때(bumpRetryNote) 같은 것을 쓴다 */
+  wrongNoteHTML(q){
     const fmt=side=>side.map(c=>(c.coef>1?`<span class="eq-text">${c.coef}</span>`:'')+fmtFormula(c.formula,true)+this.phaseHTML(c.phase)).join(' <span class="eq-plus">+</span> ');
     let h='';
     if(q.isMode5){h=`<span class="eq-text eq-answer">${this.formatInput(q.blanks[0].answer)}</span>`;}
@@ -2192,7 +2193,7 @@ const App={
       const p=q.displayProducts.map((c,i)=>{const bd=q.blanks.find(b=>b.key===`P${i}`); return(bd?`<span class="eq-text">${bd.answer}</span>`:'')+this.formatFormula(c.formula)+this.phaseHTML(c.phase);}).join(' <span class="eq-plus">+</span> ');
       h=`${r} <span class="eq-arrow">→</span> ${p}`;
     }else{const rx=REACTIONS.find(r=>r.name===q.name);if(rx)h=`${fmt(rx.reactants)} <span class="eq-arrow">→</span> ${fmt(rx.products)}`;}
-    this.saveWrongNote(this.state.currentMode,q.name,h,q);
+    return h;
   },
 
   revealAnswers(){
