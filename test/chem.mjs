@@ -8,7 +8,7 @@ const src = fs.readFileSync(
 const ctx = {};
 new Function('g', src + `
   Object.assign(g,{REACTIONS,CHEMICALS,COEF_TEMPLATES,ELEMENTS,BONDS,ION_FORMING,ION_NOBLE,
-    IONS_WRITE,PRECIPITATES,PT_FLAME_COLORS,PT_QUIZ_ELEMENTS,ORBITAL_SHELLS,ORBITAL_KINDS,
+    IONS_WRITE,IONIZATIONS,INDICATOR_QS,PRECIPITATES,PT_FLAME_COLORS,PT_QUIZ_ELEMENTS,ORBITAL_SHELLS,ORBITAL_KINDS,
     SHELL_CAPS,PT_CATEGORIES,PT_CAT_COLORS,PT_CAT_COLORS_LIGHT,PT_SIMPLE_EXTRA_Z,CORE_ELEMENTS,
     shellsOf,outerShellOf,valenceOf,fullShellOf,ionNameKo,ANION_KO});
 `)(ctx);
@@ -193,7 +193,8 @@ pass('단원자 이온 한글 이름 (음이온은 -화 이온)');
 const REF_IW={'수소 이온':'H^+','나트륨 이온':'Na^+','칼륨 이온':'K^+','칼슘 이온':'Ca^2+',
  '마그네슘 이온':'Mg^2+','알루미늄 이온':'Al^3+','염화 이온':'Cl^-','산화 이온':'O^2-',
  '암모늄 이온':'NH4^+','수산화 이온':'OH^-','질산 이온':'NO3^-','탄산 이온':'CO3^2-',
- '탄산수소 이온':'HCO3^-','황산 이온':'SO4^2-','인산 이온':'PO4^3-','아세트산 이온':'CH3COO^-'};
+ '탄산수소 이온':'HCO3^-','황산 이온':'SO4^2-','인산 이온':'PO4^3-','아세트산 이온':'CH3COO^-',
+ '구리(Ⅱ) 이온':'Cu^2+','아연 이온':'Zn^2+','은 이온':'Ag^+'};
 for(const i of ctx.IONS_WRITE){
   if(!(i.name in REF_IW)) fail('이온식',`"${i.name}" 기준표에 없음`);
   else if(REF_IW[i.name]!==i.f) fail('이온식',`${i.name} ${i.f} ≠ ${REF_IW[i.name]}`);
@@ -205,6 +206,32 @@ for(const i of ctx.IONS_WRITE){
   if(/\^1[+-]/.test(i.f)) fail('이온식',`${i.name} 전하 1은 생략해야 함`);
 }
 pass(`이온식 ${ctx.IONS_WRITE.length}종 표기·전하`);
+
+/* ── 6a. 이온화식 — 원자 수와 전하가 양쪽에서 같은가 ──
+   계수와 이온식을 손으로 적었으니, H₂SO₄를 「H⁺ + SO₄²⁻」로 계수 2를 빠뜨리는 실수를 잡는다.
+   중학 구역 이온은 다원자 이온이 없어야 한다(다원자는 통합과학에서 만난다고 안내한다). */
+{
+  const atoms=f=>{                      /* 'Ca(OH)2' → {Ca:1,O:2,H:2} */
+    const out={}; const add=(k,n)=>{out[k]=(out[k]||0)+n;};
+    const s=f.replace(/\^.*$/,'').replace(/\(([A-Za-z0-9]+)\)(\d*)/g,(_,g,n)=>g.repeat(n?+n:1));
+    for(const [,el,n] of s.matchAll(/([A-Z][a-z]?)(\d*)/g)) add(el,n?+n:1);
+    return out;
+  };
+  const charge=f=>{ const m=/\^(\d?)([+-])$/.exec(f); return m?(m[2]==='+'?1:-1)*(m[1]?+m[1]:1):0; };
+  for(const z of ctx.IONIZATIONS){
+    const right={}; let q=0;
+    for(const [c,f] of z.p){ const a=atoms(f); for(const k in a) right[k]=(right[k]||0)+c*a[k]; q+=c*charge(f); }
+    const left=atoms(z.f);
+    if(JSON.stringify(Object.entries(left).sort())!==JSON.stringify(Object.entries(right).sort()))
+      fail('이온화식',`${z.name} 원자 수 불일치`);
+    if(q!==0) fail('이온화식',`${z.name} 전하 합 ${q}`);
+  }
+  for(const i of ctx.IONS_WRITE)
+    if(i.sections.includes('ms') && (i.f.replace(/\^.*$/,'').match(/[A-Z]/g)||[]).length>1)
+      fail('이온식',`${i.name} 다원자 이온이 중학 구역에 있음`);
+  for(const q of ctx.INDICATOR_QS) if(!q.choices.includes(q.answer)) fail('지시약',`${q.ind} ${q.env} 답이 보기에 없음`);
+  pass(`이온화식 ${ctx.IONIZATIONS.length}건 원자·전하 균형, 지시약 ${ctx.INDICATOR_QS.length}문제`);
+}
 
 /* ── 6b. 산화수를 로마 숫자로 밝혀야 하는 물질 ──
    구리와 철은 값이 둘 이상이라(Cu⁺/Cu²⁺, Fe²⁺/Fe³⁺) 이름만으로는 어느 쪽인지 못 정한다.

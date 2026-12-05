@@ -14,7 +14,7 @@ import { chromium } from 'playwright';
 import { globSync } from 'node:fs';
 
 const exe = globSync('/opt/pw-browsers/chromium-*/chrome-linux/chrome').sort().pop();
-const URL = 'file:///home/user/ence/index.html';
+const URL = new globalThis.URL('../index.html', import.meta.url).href;  /* 저장소가 어디에 있든 돈다 */
 let fail = 0;
 const ok = (c, n, e = '') => { console.log(`  ${c ? 'PASS' : 'FAIL'}  ${n}${e ? '  ' + e : ''}`); if (!c) fail++; };
 
@@ -109,10 +109,10 @@ console.log('반응식 (중학 · 모드 4)');
   await ctx.close();
 }
 
-console.log('\n이온식 (고2 화학 · 모드 11)');
+console.log('\n이온식 (통합과학 · 모드 11)');
 { /* rxPool 의 부수효과가 이쪽 깃발까지 내리면 안 된다 */
   const { ctx, p, boom } = await fresh();
-  await p.evaluate(() => App.setSection('chem')); await p.waitForTimeout(300);
+  await p.evaluate(() => App.setSection('is1')); await p.waitForTimeout(300);
   const keys = await p.evaluate(() => IONS_WRITE.slice(0, 3).map(i => i.name));
   await openHint(p); for (const k of keys) await clickFav(p, k);
   await startFavQuiz(p, 11);
@@ -127,7 +127,7 @@ console.log('\n이온식 (고2 화학 · 모드 11)');
 }
 { /* 이온식도 일부 해제에서 같은 보호를 받아야 한다 */
   const { ctx, p, boom } = await fresh();
-  await p.evaluate(() => App.setSection('chem')); await p.waitForTimeout(300);
+  await p.evaluate(() => App.setSection('is1')); await p.waitForTimeout(300);
   const keys = await p.evaluate(() => IONS_WRITE.slice(0, 3).map(i => i.name));
   await openHint(p); for (const k of keys) await clickFav(p, k);
   await startFavQuiz(p, 11);

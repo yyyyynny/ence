@@ -482,7 +482,7 @@
     transition:transform var(--dur-tick) linear, background-color var(--dur-move) var(--ease-move);}
   .timer-bar.danger{background:var(--c-wrong);}
   .q-label{font-size:var(--t-body);color:var(--c-accent-1);font-weight:600;margin-top:var(--s-1);}
-  .q-sublabel{font-size:var(--t-title);color:var(--c-text-primary);font-weight:700;}
+  .q-sublabel{font-size:var(--t-title);color:var(--c-text-primary);font-weight:700;word-break:keep-all;overflow-wrap:anywhere;}  /* 「염기/성」처럼 낱말 가운데서 줄이 안 바뀌게 */
   /* 항 사이 간격도 화면 폭을 따라간다. 8px 고정이면 360px에서 긴 반응식(에탄올 연소처럼
      항이 7개인 것)이 한 줄에 4px 모자라 넘쳤다 — 카드가 overflow:hidden이라 그만큼 잘린다.
      글자 크기는 이미 폭을 따라가는데 간격만 고정이던 것이 어긋남의 원인이었다. */

@@ -114,6 +114,27 @@ ok(empty.sec.includes('구역'), '구역 필터에서는 그 구역 이야기를
 /* 앱 머리말이 해요체로 못 박았는데 이 자리만 합쇼체였다 */
 ok([empty.all, empty.sec].every((t) => /어요\.$/.test(t.trim())), '둘 다 해요체다');
 
+console.log('\n── 다시 풀다 틀리면 노트 본문도 지금 문구로 바뀐다 ──');
+/* 노트 문구를 고쳐도(지시약 「표 기준」) 이미 저장된 노트가 옛 문구를 계속 보이던 것.
+   재풀이 오답 경로 셋이 횟수만 올리고 본문은 그대로 두었다(bumpRetryNote). */
+const refreshed = await page.evaluate(() => {
+  App.state.wrongNotes = [];
+  App.setSection('is1'); App.setMode(23);
+  const q = App.state.currentQuestion;
+  App.generateBeautifulWrongNote(q);
+  const n = App.state.wrongNotes[0];
+  n.html = '옛 문구';
+  App.startRetry(n.id);
+  const rq = App.state.currentQuestion;
+  rq.inputs[rq.blanks[0].key] = rq.choices.find((c) => c !== rq.blanks[0].answer);
+  App.checkAnswer();
+  const after = App.state.wrongNotes.find((x) => x.id === n.id);
+  App.state.wrongNotes = [];
+  return { html: after && after.html, fails: after && after.failCount };
+});
+ok(refreshed.fails === 2, '  틀린 횟수가 오른다', refreshed.fails);
+ok(/표 기준/.test(refreshed.html || ''), '  본문이 지금 문구로 바뀐다', refreshed.html);
+
 ok(boom.length === 0, '콘솔 예외 없음', boom);
 await b.close();
 console.log(fail ? `\n❌ 오답노트 ${fail}건 실패` : '\n✅ 오답노트 통과');

@@ -418,6 +418,7 @@ const App={
     if(q.z !== undefined) bits.push('z' + q.z);
     if(q.pKey) bits.push(q.pKey);          /* 모드 13: 어느 두 용액을 섞었나 */
     if(q.bondName) bits.push(q.bondName);  /* 모드 10 */
+    if(q.hole !== undefined) bits.push('h' + q.hole);  /* 모드 22: 양이온·음이온 중 어느 쪽을 비웠나 */
     bits.push(q.name || '');
     return bits.join('|');
   },
@@ -431,6 +432,9 @@ const App={
       if(!bump) return; /* 플래시카드 수동 저장: 이미 있으면 아무 변화 없음 */
       existing.failCount = Math.min((existing.failCount || 1) + 1, 3);
       existing.qData = qData;
+      /* 본문도 새로 만든 것으로 바꾼다 — 안 바꾸면 노트 문구를 고쳐도(예: 지시약 「표 기준」)
+         이미 저장된 노트는 다시 틀려도 옛 문구를 계속 보인다 */
+      existing.html = h;
       if(key) existing.key = key;
       this.state.wrongNotes = this.state.wrongNotes.filter(n => n.id !== existing.id);
       this.state.wrongNotes.unshift(existing);
@@ -729,9 +733,9 @@ const App={
      · MODE 7 역방향은 CORE_ELEMENTS(반응식용 14종) 대신 출제 범위 26종으로 갈아끼운다 */
   syncElemRow(mode,q){
     const isM7=mode===7, revM7=isM7&&q&&q.dir==='toElem';
-    const isIonWrite=mode===11;
+    const isIonWrite=mode===11||mode===21||mode===22;
     /* 답이 숫자뿐이거나(MODE 8) 보기 버튼으로 고르는(MODE 9·10·12) 모드에서는 원소 기호 줄이 필요 없다 */
-    const numOrChoice=mode===8||mode===9||mode===10||mode===12||mode===13||mode===14||mode===15;
+    const numOrChoice=mode===8||mode===9||mode===10||mode===12||mode===13||mode===14||mode===15||mode===23;
     const show=revM7||isIonWrite||(mode!==1&&!isM7&&!numOrChoice);
     this.$.elemRowLabel.style.display=show?'block':'none';
     this.$.elemRow.style.display=show?'grid':'none';
@@ -858,7 +862,7 @@ const App={
      (문제 출제 쪽은 반대로 모드를 기준으로 삼는다 — rxPool 주석 참고.)
      전에는 init()에서 딱 한 번만 불려서, 구역을 바꿔도 목록이 바뀔 기회조차 없었다.
 
-     이온식(MODE 11, 「고2 화학」)은 예전엔 여기 아예 없었다 — 이 참고표가 반응식만
+     이온식(MODE 11·21)은 예전엔 여기 아예 없었다 — 이 참고표가 반응식만
      알고 있어서, 이온식 쓰기를 풀다가 힌트를 눌러도 뜻밖의 반응식 몇 개만 보이고
      정작 외워야 할 이온식은 하나도 안 보였다. 탭으로는 나누지 않고 반응식 목록 아래에
      이어 붙이되, 정렬(가나다·원소·번호·즐겨찾기)은 반응식·이온식 각각 안에서 따로
@@ -905,16 +909,19 @@ const App={
     const rxQuizMode = sec==='ms' ? 4 : sec==='is1' ? 19 : sec==='chem' ? 20 : null;
     let html=head+legend+(list.length?this.arrangeHintEntries(rxEntries,'반응식',rxQuizMode):empty);
 
-    /* 이온식을 다루는 모드(11)가 있는 구역은 「고2 화학」 하나뿐이다(curriculum.js 참고).
-       다른 구역에는 이온식 자체가 없으므로 빈 목록을 만들지 않고 아예 안 보인다. */
-    const hasIons = sec === 'chem';
+    /* 이온식은 구역마다 다루는 범위가 다르다(curriculum.js ionsInSection). 그 구역 것만 보인다.
+       「즐겨찾기만 풀기」는 그 구역에 이온식 문제가 있을 때만 이어 준다 — 고2 화학은
+       카드로만 다시 보므로 이어 줄 문제 화면이 없다. */
+    const ions = ionsInSection(sec);
+    const hasIons = ions.length > 0;
     if(hasIons){
-      const ionEntries=IONS_WRITE.map((ion,i)=>({
+      const ionQuizMode = sec==='ms' ? 21 : sec==='is1' ? 11 : null;
+      const ionEntries=ions.map((ion,i)=>({
         key:ion.name, num:i+1, name:ion.name, elements:elemsOf([ion.f]),
         body:this.formatInput(ion.f)
       }));
-      html += `<p class="dia-exp" style="margin:var(--s-5) 2px 10px"><b>이온식</b> <b>${IONS_WRITE.length}개</b>.</p>`
-        + this.arrangeHintEntries(ionEntries,'이온식',11);
+      html += `<p class="dia-exp" style="margin:var(--s-5) 2px 10px"><b>이온식</b> <b>${ions.length}개</b>.</p>`
+        + this.arrangeHintEntries(ionEntries,'이온식',ionQuizMode);
     }
     this.$.reactionList.innerHTML=html;
     if(this.$.hintModalTitle) this.$.hintModalTitle.textContent = hasIons ? '반응식·이온식 목록' : '반응식 목록';
@@ -1458,7 +1465,7 @@ const App={
   /* 오답 보기가 "완전히 틀린 말"이 아닐 때는 왜 여기서는 답이 아닌지 한 줄 붙인다.
      수소의 H⁺는 실제로 존재하고 산·염기에서 배우는 내용이라, 없는 것처럼 하면 그것도 거짓말이 된다. */
   ionChoiceNote(item,v){
-    if(item.z===1&&v==='전자 1개를 잃는다') return '고2에서 다시 만나요';
+    if(item.z===1&&v==='전자 1개를 잃는다') return '통합과학에서 다시 만나요';
     return '';
   },
   /* 보기 항목은 문자열이거나 {v, note, swatch} 객체다. 채점·비교는 언제나 v 문자열로 한다. */
@@ -1493,9 +1500,11 @@ const App={
     const list=reactionsInSection(sectionOf(mode===undefined?this.state.currentMode:mode));
     return this.state.favoriteOnly ? list.filter(r=>this.state.hintFavorites.includes(r.name)) : list;
   },
-  /* MODE 11(이온식 쓰기)의 풀 — rxPool과 같은 이유로 즐겨찾기 필터를 여기 한 곳에 둔다. */
-  ionWritePool(){
-    return this.state.favoriteOnly ? IONS_WRITE.filter(i=>this.state.hintFavorites.includes(i.name)) : IONS_WRITE;
+  /* MODE 11·21(이온식 쓰기)의 풀 — rxPool과 같은 이유로 구역과 즐겨찾기를 여기 한 곳에서 거른다.
+     구역은 모드에서 읽는다(중학 21번은 기본 이온만, 통합과학 11번은 전부). */
+  ionWritePool(mode){
+    const list=ionsInSection(sectionOf(mode===undefined?this.state.currentMode:mode));
+    return this.state.favoriteOnly ? list.filter(i=>this.state.hintFavorites.includes(i.name)) : list;
   },
   /* 「즐겨찾기만 풀기」 도중에 별표를 하나도 안 남기고 지우면 낼 문제가 없다. 그대로 두면
      출제 쪽이 빈 풀을 받아 없는 항목을 집고 화면이 멈춘다 — 풀을 손에 쥐기 '전에' 여기서
@@ -1506,7 +1515,7 @@ const App={
   healFavoriteOnly(){
     if(!this.state.favoriteOnly) return;
     const m=this.state.currentMode;
-    const n = m===11 ? this.ionWritePool().length
+    const n = (m===11||m===21) ? this.ionWritePool().length
             : (m>=1&&m<=4) ? this.rxPool().length : null;
     if(n===0) this.state.favoriteOnly=false;
   },
@@ -1523,7 +1532,9 @@ const App={
     else if(mode===8) pool=SHELL_QUIZ_ELEMENTS.map((_,i)=>i);
     else if(mode===9) pool=this.ionPool().map((_,i)=>i);
     else if(mode===10) pool=BONDS.map((_,i)=>i);
-    else if(mode===11) pool=this.ionWritePool().map((_,i)=>i);
+    else if(mode===11||mode===21) pool=this.ionWritePool().map((_,i)=>i);
+    else if(mode===22) pool=IONIZATIONS.map((_,i)=>i);
+    else if(mode===23) pool=INDICATOR_QS.map((_,i)=>i);
     else if(mode===12) pool=this.orderPool().map((_,i)=>i);
     else if(mode===13) pool=PRECIPITATES.map((_,i)=>i);
     else if(mode===14) pool=ORBITAL_KINDS.map((_,i)=>i);
@@ -1603,6 +1614,18 @@ const App={
     },50);
   },
 
+  /* 오답노트에서 다시 풀다 틀렸을 때 — 틀린 횟수를 올리고 본문도 지금 문구로 다시 만든다.
+     세 경로(시간 초과·연속 재풀이·단일 재풀이)가 각자 횟수만 올리던 것을 한 곳으로 모았다.
+     플래시카드 노트는 이 경로를 타지 않는다(문제 객체로 본문을 못 만든다). */
+  bumpRetryNote(q){
+    const note = this.state.wrongNotes.find(n => n.id === this.state.retryNoteId);
+    if(!note) return;
+    note.failCount = Math.min((note.failCount || 1) + 1, 3);
+    const h = this.wrongNoteHTML(q);
+    if(h) note.html = h;
+    this.saveNotes();
+    this.renderWrongNotes();
+  },
   timeOutForceWrong(){
     this.feedback('error');
     this.state.isAnswerRevealed=false;this.state.score.streak=0;this.state.score.wrong++;
@@ -1611,12 +1634,7 @@ const App={
     if(!this.state.retryNoteId) {
       this.generateBeautifulWrongNote(q);
     } else {
-      const note = this.state.wrongNotes.find(n => n.id === this.state.retryNoteId);
-      if(note) {
-        note.failCount = Math.min((note.failCount || 1) + 1, 3);
-        this.saveNotes();
-        this.renderWrongNotes();
-      }
+      this.bumpRetryNote(q);
     }
 
     this.renderAll(null);
@@ -1947,11 +1965,28 @@ const App={
         q.blanks.push({key:'M15',answer:String(o.max)});
         break;
       }
-      case 11:{
+      case 11: case 21:{
         const iw=this.ionWritePool();const idx=pickIndex(iw);const it=iw[idx];
         q.type='이온식 쓰기';q.isMode11=true;q.isAbstract=false;
         q.name=it.name;
         q.blanks.push({key:'M11',answer:it.f});
+        break;
+      }
+      case 22:{
+        const idx=pickIndex(IONIZATIONS);const it=IONIZATIONS[idx];
+        /* 어느 쪽 이온을 비울지는 매번 고른다 — 늘 양이온만 비우면 H⁺·OH⁻만 외우고 끝난다 */
+        const hole=Math.random()<0.5?0:1;
+        q.type='이온화식';q.isMode22=true;q.isAbstract=false;
+        q.name=it.name;q.f=it.f;q.parts=it.p;q.hole=hole;
+        q.blanks.push({key:'M22',answer:it.p[hole][1]});
+        break;
+      }
+      case 23:{
+        const idx=pickIndex(INDICATOR_QS,x=>`${x.ind} · ${x.env}`);const it=INDICATOR_QS[idx];
+        q.type='지시약 색';q.isMode23=true;q.isAbstract=false;
+        q.name=`${it.ind} · ${it.env}`;q.ind=it.ind;q.env=it.env;
+        q.choices=it.choices.slice();
+        q.blanks.push({key:'M23',answer:it.answer});
         break;
       }
       case 12:{
@@ -2056,12 +2091,7 @@ const App={
       } else {
         this.feedback('error');
         if(!q.isTimedOut) {
-          const note = this.state.wrongNotes.find(n => n.id === this.state.retryNoteId);
-          if(note) {
-            note.failCount = Math.min((note.failCount || 1) + 1, 3);
-            this.saveNotes();
-            this.renderWrongNotes();
-          }
+          this.bumpRetryNote(q);
         }
         this.showWrongBlanks(q, ce);
       }
@@ -2087,12 +2117,7 @@ const App={
       } else {
         this.feedback('error');
         if(!q.isTimedOut) {
-          const note = this.state.wrongNotes.find(n => n.id === this.state.retryNoteId);
-          if(note) {
-            note.failCount = Math.min((note.failCount || 1) + 1, 3);
-            this.saveNotes();
-            this.renderWrongNotes();
-          }
+          this.bumpRetryNote(q);
         }
         this.showWrongBlanks(q, ce);
       }
@@ -2123,6 +2148,10 @@ const App={
   },
 
   generateBeautifulWrongNote(q){
+    this.saveWrongNote(this.state.currentMode,q.name,this.wrongNoteHTML(q),q);
+  },
+  /* 오답노트 본문. 처음 저장할 때와 재풀이에서 다시 틀렸을 때(bumpRetryNote) 같은 것을 쓴다 */
+  wrongNoteHTML(q){
     const fmt=side=>side.map(c=>(c.coef>1?`<span class="eq-text">${c.coef}</span>`:'')+fmtFormula(c.formula,true)+this.phaseHTML(c.phase)).join(' <span class="eq-plus">+</span> ');
     let h='';
     if(q.isMode5){h=`<span class="eq-text eq-answer">${this.formatInput(q.blanks[0].answer)}</span>`;}
@@ -2144,6 +2173,13 @@ const App={
         (q.isMode12?`${this.fmtFormulaStr(q.f)} · `:'')+
         `${this.formatInput(q.blanks[0].answer)}</span>`;
     }
+    else if(q.isMode22){
+      h=`<span class="eq-text eq-answer eq-answer-sm">${this.ionizationHTML(q,true)}</span>`;
+    }
+    else if(q.isMode23){
+      /* 문제 화면처럼 「표 기준」을 밝힌다 — 노트만 보면 실제 용액 색으로 읽힌다 */
+      h=`<span class="eq-text eq-answer eq-answer-sm">${q.ind} · ${q.env} → ${q.blanks[0].answer} (지시약 표 기준)</span>`;
+    }
     else if(q.isMode10){
       const bd=BONDS[q.bondIdx];
       h=`<span class="eq-text eq-answer eq-answer-sm">${this.fmtFormulaStr(bd.f)} · ${q.blanks[0].answer}</span>`;
@@ -2157,7 +2193,7 @@ const App={
       const p=q.displayProducts.map((c,i)=>{const bd=q.blanks.find(b=>b.key===`P${i}`); return(bd?`<span class="eq-text">${bd.answer}</span>`:'')+this.formatFormula(c.formula)+this.phaseHTML(c.phase);}).join(' <span class="eq-plus">+</span> ');
       h=`${r} <span class="eq-arrow">→</span> ${p}`;
     }else{const rx=REACTIONS.find(r=>r.name===q.name);if(rx)h=`${fmt(rx.reactants)} <span class="eq-arrow">→</span> ${fmt(rx.products)}`;}
-    this.saveWrongNote(this.state.currentMode,q.name,h,q);
+    return h;
   },
 
   revealAnswers(){
@@ -2463,6 +2499,18 @@ const App={
       this.$.equationDisplay.innerHTML=`<span class="eq-term">${this.renderBlankBox('M11',q.blanks[0].answer)}</span>`;
       return;
     }
+    if(q.isMode22){
+      this.$.equationDisplay.innerHTML=this.ionizationHTML(q,false);
+      return;
+    }
+    if(q.isMode23){
+      this.$.equationDisplay.innerHTML=
+        /* 지시약과 액성은 제목(q.name)이 이미 말한다 — 여기서 또 쓰면 「중성」이 두 번 보인다.
+           「표에서」를 밝히는 이유는 data.js INDICATOR_QS 머리말 참고 */
+        `<span class="eq-term"><span class="eq-text eq-unit">지시약 표의 색</span></span>`+
+        `<span class="eq-term">${this.renderBlankBox('M23',q.blanks[0].answer,'choice')}</span>`;
+      return;
+    }
     if(q.isMode12){
       this.$.equationDisplay.innerHTML=
         `<span class="eq-term"><span class="eq-text">${this.fmtFormulaStr(q.f)}</span></span>`+
@@ -2628,7 +2676,7 @@ const App={
         bhtml:`<span class="m6-formula">${e.period}주기 ${e.group}족</span>`}));
     }
     else if(t==='ion'){
-      cards=IONS_WRITE.map(i=>({fhtml:`<span class="m6-korean">${i.name}</span>`,
+      cards=ionsInSection(sec).map(i=>({fhtml:`<span class="m6-korean">${i.name}</span>`,
         bhtml:`<span class="m6-formula">${this.formatInput(i.f)}</span>`}));
     }
     else if(t==='order'){
@@ -2782,6 +2830,18 @@ const App={
   phaseHTML(ph){ return ph?`<span class="eq-phase" aria-hidden="true">${ph}</span>`:''; },
   /* BONDS의 화학식은 'CaCl2' 같은 문자열이다 — 숫자를 아래첨자로 바꾼다 */
   fmtFormulaStr(s){return String(s).replace(/(\d+)/g,'<sub>$1</sub>');},
+  /* 이온화식 한 줄. filled면 빈칸 없이 다 채운 식(오답노트용), 아니면 q.hole 자리만 빈칸이다.
+     계수는 빈칸 밖에 둔다 — data.js IONIZATIONS 머리말 참고. */
+  ionizationHTML(q,filled){
+    const side=q.parts.map(([c,f],i)=>{
+      const coef=c>1?`<span class="eq-text">${c}</span>`:'';
+      const body=(!filled&&i===q.hole)?this.renderBlankBox('M22',q.blanks[0].answer)
+        :`<span class="eq-text">${this.formatInput(f)}</span>`;
+      return `<span class="eq-term">${coef}${body}</span>`;
+    }).join('<span class="eq-plus">+</span>');
+    return `<span class="eq-term"><span class="eq-text">${this.fmtFormulaStr(q.f)}</span></span>`+
+      `<span class="eq-arrow">→</span>`+side;
+  },
   /* ── 테마 ──
      화면에 붙는 테마 클래스는 항상 한 개다. 새 것을 붙이기 전에 나머지를 전부 떼므로
      테마를 여러 번 바꿔도 이전 테마의 변수가 남아 섞이지 않는다. */

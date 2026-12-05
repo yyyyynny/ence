@@ -423,9 +423,8 @@
         App.buildModalList();
         const items = document.querySelectorAll('#reactionList .reaction-item').length;
         const rx = (typeof reactionsInSection === 'function') ? reactionsInSection(s.id).length : 0;
-        /* 이온식은 지금은 「고2 화학」한 곳뿐이다(curriculum.js MODE 11). 다른 구역으로
-           옮겨가면 이 조건도 같이 고쳐야 하므로, 무엇을 근거로 판단했는지 여기 적어 둔다. */
-        const wantIons = s.id === 'chem' ? IONS_WRITE.length : 0;
+        /* 이온식은 구역마다 범위가 다르다 — 그 구역 몫을 세는 규칙은 ionsInSection 하나다 */
+        const wantIons = ionsInSection(s.id).length;
         rep.ok('참고 자료 · ' + s.label + ' 항목 수 = 반응식(' + rx + ') + 이온식(' + wantIons + ')',
           items === rx + wantIons, '실제 ' + items + '개');
       }
