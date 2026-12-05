@@ -2173,7 +2173,8 @@ const App={
       h=`<span class="eq-text eq-answer eq-answer-sm">${this.ionizationHTML(q,true)}</span>`;
     }
     else if(q.isMode23){
-      h=`<span class="eq-text eq-answer eq-answer-sm">${q.ind} · ${q.env} → ${q.blanks[0].answer}</span>`;
+      /* 문제 화면처럼 「표 기준」을 밝힌다 — 노트만 보면 실제 용액 색으로 읽힌다 */
+      h=`<span class="eq-text eq-answer eq-answer-sm">${q.ind} · ${q.env} → ${q.blanks[0].answer} (지시약 표 기준)</span>`;
     }
     else if(q.isMode10){
       const bd=BONDS[q.bondIdx];
