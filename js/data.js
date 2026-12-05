@@ -577,9 +577,15 @@ const INDICATORS=[
   {name:'메틸 오렌지 용액',     c:{산성:'붉은색', 중성:'노란색', 염기성:'노란색'}}
 ];
 const INDICATOR_CHOICES=['무색','붉은색','노란색','초록색','파란색'];
-/* 문제 하나 = 지시약 하나 × 액성 하나. 15문제. */
+/* 문제 하나 = 지시약 하나 × 용액 하나. 15문제.
+   「산성」「염기성」이라고만 물으면 답이 하나로 안 정해진다 — 지시약마다 색이 바뀌는 pH가 달라서
+   메틸 오렌지는 pH 4.4보다 위면 이미 노란색이고(약한 산성 용액에서도 노랗다), 페놀프탈레인은
+   pH 8.2 아래면 무색이다(약한 염기성 용액에서도 무색). 교과서 표는 강한 산·염기를 전제로 한
+   요약이다. 그래서 산성·염기성 자리에는 그 전제를 만족하는 강한 산·염기 용액을 이름으로 적는다.
+   (pH 수치는 고2 「화학」 [12화학04-01]부터라 문제에 쓰지 않는다.) */
+const INDICATOR_ENV={산성:'묽은 염산', 중성:'중성 용액', 염기성:'수산화 나트륨 수용액'};
 const INDICATOR_QS=INDICATORS.flatMap(ind=>['산성','중성','염기성'].map(env=>({
-  ind:ind.name, env, answer:ind.c[env], choices:ind.choices||INDICATOR_CHOICES
+  ind:ind.name, env:INDICATOR_ENV[env], answer:ind.c[env], choices:ind.choices||INDICATOR_CHOICES
 })));
 
 /* ── 앙금 생성 반응 (심화 · 2022 개정 범위 밖) ──
