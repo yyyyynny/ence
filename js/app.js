@@ -400,9 +400,10 @@ const App={
              플래시카드 노트는 앞면 내용으로 카드를 되찾으므로 qData 없이도 살릴 수 있다. */
           &&(isCardMode(n.mode)||(n.qData&&typeof n.qData==='object'))
           /* 문제 자료에서 뺀 항목의 노트는 버린다 — 노트는 문제를 통째로 들고 있어서, 남겨 두면
-             「다시 풀기」가 뺀 문제를 그대로 낸다(예: 아세트산 이온화식, data.js IONIZATIONS 머리말).
-             ponytail: 지금은 이온화식만 본다 — 다른 모드에서 자료를 뺄 때 같은 줄을 더한다. */
-          &&!(n.mode===22&&!IONIZATIONS.some(z=>z.f===n.qData.f)));
+             「다시 풀기」가 뺀 문제를 그대로 낸다(예: 아세트산 이온화식, 「이온 되기」의 수소).
+             ponytail: 이온화식·이온 되기만 본다 — 다른 모드에서 자료를 뺄 때 같은 줄을 더한다. */
+          &&!(n.mode===22&&!IONIZATIONS.some(z=>z.f===n.qData.f))
+          &&!(n.mode===9&&!this.ionPool().some(i=>i.z===n.qData.z)));
     }catch(e){}
     this.state.wrongNotes=list;
   },
@@ -1466,22 +1467,10 @@ const App={
       const other=full-item.n;
       if(other>0&&other!==item.n) set.add(`전자 ${other}개를 ${opp}`);
       set.add('이온이 되지 않는다');
-      /* 수소는 full이 2라 옥텟 착각 보기가 정답과 겹쳐 사라진다. 대신 "꽉 찬 껍질이 2개니까
-         2개를 얻어야 한다"는, 껍질 정원과 주고받는 개수를 헷갈리는 착각을 보기로 쓴다. */
-      if(set.size<4) set.add(`전자 ${full}개를 ${item.dir==='lose'?'잃는다':'얻는다'}`);
     }
-    const arr=[...set].slice(0,4).map(v=>{
-      const note=this.ionChoiceNote(item,v);
-      return note?{v,note}:v;
-    });
+    const arr=[...set].slice(0,4);
     for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
     return arr;
-  },
-  /* 오답 보기가 "완전히 틀린 말"이 아닐 때는 왜 여기서는 답이 아닌지 한 줄 붙인다.
-     수소의 H⁺는 실제로 존재하고 산·염기에서 배우는 내용이라, 없는 것처럼 하면 그것도 거짓말이 된다. */
-  ionChoiceNote(item,v){
-    if(item.z===1&&v==='전자 1개를 잃는다') return '통합과학에서 다시 만나요';
-    return '';
   },
   /* 보기 항목은 문자열이거나 {v, note, swatch} 객체다. 채점·비교는 언제나 v 문자열로 한다. */
   choiceValue(c){ return typeof c==='string'?c:c.v; },

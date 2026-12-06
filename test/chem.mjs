@@ -158,7 +158,7 @@ for(let z=1;z<=20;z++){
 pass('1~20번 껍질 배치·원자가 전자');
 
 /* ── 5. 이온 형성 ── */
-const REF_ION={1:[1,'gain'],3:[1,'lose'],4:[2,'lose'],7:[3,'gain'],8:[2,'gain'],9:[1,'gain'],
+const REF_ION={3:[1,'lose'],4:[2,'lose'],7:[3,'gain'],8:[2,'gain'],9:[1,'gain'],
  11:[1,'lose'],12:[2,'lose'],13:[3,'lose'],15:[3,'gain'],16:[2,'gain'],17:[1,'gain'],
  19:[1,'lose'],20:[2,'lose']};
 for(const it of ctx.ION_FORMING){
@@ -178,7 +178,7 @@ pass(`이온 형성 ${ctx.ION_FORMING.length}종 전하·방향·옥텟 도달`)
 /* ── 5b. 단원자 이온의 한글 이름 ──
    음이온은 「-화 이온」이다. Cl⁻을 「염소 이온」이라고 쓰면 틀린 말이라,
    해설 문장이 이 이름을 만들어 쓰는 이상 여기서 못 박아 둔다. */
-const REF_ANION={H:'수소화 이온',N:'질화 이온',P:'인화 이온',O:'산화 이온',
+const REF_ANION={N:'질화 이온',P:'인화 이온',O:'산화 이온',
  S:'황화 이온',F:'플루오린화 이온',Cl:'염화 이온'};
 for(const it of ctx.ION_FORMING){
   const sym=ctx.ELEMENTS.find(e=>e.z===it.z).sym;

@@ -146,6 +146,16 @@ const dropped = await page.evaluate(() => {
   return ids;
 });
 ok(dropped.length === 1 && dropped[0] === 'k1', '  아세트산 노트는 버리고 염산 노트는 남긴다', dropped);
+const droppedH = await page.evaluate(() => {
+  const keep = { id: 'na', mode: 9, title: '나트륨', html: 'x', qData: { z: 11 } };
+  const gone = { id: 'h', mode: 9, title: '수소', html: 'x', qData: { z: 1 } };
+  localStorage.setItem('chem_wrong_notes_v4', JSON.stringify([keep, gone]));
+  App.loadWrongNotes();
+  const ids = App.state.wrongNotes.map((n) => n.id);
+  App.state.wrongNotes = []; localStorage.removeItem('chem_wrong_notes_v4');
+  return ids;
+});
+ok(droppedH.length === 1 && droppedH[0] === 'na', '  「이온 되기」 수소 노트는 버리고 나트륨 노트는 남긴다', droppedH);
 
 ok(boom.length === 0, '콘솔 예외 없음', boom);
 await b.close();
