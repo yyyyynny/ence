@@ -398,7 +398,12 @@ const App={
              남겨 두면 목록엔 보이는데 「다시 풀기」를 눌러도 아무 일이 안 일어난다
              (JSON.parse(undefined)에서 조용히 예외가 나고 끝 — 화면이 죽지 않아 더 헷갈린다).
              플래시카드 노트는 앞면 내용으로 카드를 되찾으므로 qData 없이도 살릴 수 있다. */
-          &&(isCardMode(n.mode)||(n.qData&&typeof n.qData==='object')));
+          &&(isCardMode(n.mode)||(n.qData&&typeof n.qData==='object'))
+          /* 문제 자료에서 뺀 항목의 노트는 버린다 — 노트는 문제를 통째로 들고 있어서, 남겨 두면
+             「다시 풀기」가 뺀 문제를 그대로 낸다(예: 아세트산 이온화식, 「이온 되기」의 수소).
+             ponytail: 이온화식·이온 되기만 본다 — 다른 모드에서 자료를 뺄 때 같은 줄을 더한다. */
+          &&!(n.mode===22&&!IONIZATIONS.some(z=>z.f===n.qData.f))
+          &&!(n.mode===9&&!this.ionPool().some(i=>i.z===n.qData.z)));
     }catch(e){}
     this.state.wrongNotes=list;
   },
@@ -923,8 +928,19 @@ const App={
       html += `<p class="dia-exp" style="margin:var(--s-5) 2px 10px"><b>이온식</b> <b>${ions.length}개</b>.</p>`
         + this.arrangeHintEntries(ionEntries,'이온식',ionQuizMode);
     }
+    /* 지시약 색 문제(23번)는 「이 앱의 지시약 표」를 기준으로 묻는다 — 그 표가 앱 안에서 보여야
+       학생이 무엇을 기준으로 답하는지 안다. 이 구역에 그 모드가 있을 때만 붙인다.
+       .reaction-item 을 쓰지 않는 이유: checkReferenceList 가 그 개수를 반응식+이온식으로 센다. */
+    const hasIndicators = modesInSection(sec).includes(23);
+    if(hasIndicators){
+      html += `<p class="dia-exp" style="margin:var(--s-5) 2px 10px"><b>지시약 표</b> — 지시약 색 문제는 이 표를 기준으로 채점해요. `+
+        `실제 색은 용액이 얼마나 강한 산성·염기성인지에 따라 달라질 수 있어요.</p>`+
+        INDICATORS.map(ind=>`<p class="dia-exp" style="margin:0 2px 6px;word-break:keep-all"><b>${ind.name}</b> `+
+          ['산성','중성','염기성'].map(e=>`${e} ${ind.c[e]}`).join(' · ')+`</p>`).join('');
+    }
     this.$.reactionList.innerHTML=html;
-    if(this.$.hintModalTitle) this.$.hintModalTitle.textContent = hasIons ? '반응식·이온식 목록' : '반응식 목록';
+    if(this.$.hintModalTitle) this.$.hintModalTitle.textContent =
+      (hasIons ? '반응식·이온식' : '반응식') + (hasIndicators ? '·지시약 표' : '') + ' 목록';
     this.renderHintSortChips();
     this.renderWrongNotes();
   },
@@ -1451,22 +1467,10 @@ const App={
       const other=full-item.n;
       if(other>0&&other!==item.n) set.add(`전자 ${other}개를 ${opp}`);
       set.add('이온이 되지 않는다');
-      /* 수소는 full이 2라 옥텟 착각 보기가 정답과 겹쳐 사라진다. 대신 "꽉 찬 껍질이 2개니까
-         2개를 얻어야 한다"는, 껍질 정원과 주고받는 개수를 헷갈리는 착각을 보기로 쓴다. */
-      if(set.size<4) set.add(`전자 ${full}개를 ${item.dir==='lose'?'잃는다':'얻는다'}`);
     }
-    const arr=[...set].slice(0,4).map(v=>{
-      const note=this.ionChoiceNote(item,v);
-      return note?{v,note}:v;
-    });
+    const arr=[...set].slice(0,4);
     for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
     return arr;
-  },
-  /* 오답 보기가 "완전히 틀린 말"이 아닐 때는 왜 여기서는 답이 아닌지 한 줄 붙인다.
-     수소의 H⁺는 실제로 존재하고 산·염기에서 배우는 내용이라, 없는 것처럼 하면 그것도 거짓말이 된다. */
-  ionChoiceNote(item,v){
-    if(item.z===1&&v==='전자 1개를 잃는다') return '통합과학에서 다시 만나요';
-    return '';
   },
   /* 보기 항목은 문자열이거나 {v, note, swatch} 객체다. 채점·비교는 언제나 v 문자열로 한다. */
   choiceValue(c){ return typeof c==='string'?c:c.v; },
@@ -2178,7 +2182,7 @@ const App={
     }
     else if(q.isMode23){
       /* 문제 화면처럼 「표 기준」을 밝힌다 — 노트만 보면 실제 용액 색으로 읽힌다 */
-      h=`<span class="eq-text eq-answer eq-answer-sm">${q.ind} · ${q.env} → ${q.blanks[0].answer} (지시약 표 기준)</span>`;
+      h=`<span class="eq-text eq-answer eq-answer-sm">${q.ind} · ${q.env} → ${q.blanks[0].answer} (이 앱 지시약 표 기준)</span>`;
     }
     else if(q.isMode10){
       const bd=BONDS[q.bondIdx];
@@ -2507,7 +2511,7 @@ const App={
       this.$.equationDisplay.innerHTML=
         /* 지시약과 액성은 제목(q.name)이 이미 말한다 — 여기서 또 쓰면 「중성」이 두 번 보인다.
            「표에서」를 밝히는 이유는 data.js INDICATOR_QS 머리말 참고 */
-        `<span class="eq-term"><span class="eq-text eq-unit">지시약 표의 색</span></span>`+
+        `<span class="eq-term"><span class="eq-text eq-unit">이 앱 지시약 표의 색</span></span>`+
         `<span class="eq-term">${this.renderBlankBox('M23',q.blanks[0].answer,'choice')}</span>`;
       return;
     }

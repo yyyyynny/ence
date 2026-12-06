@@ -135,6 +135,28 @@ const refreshed = await page.evaluate(() => {
 ok(refreshed.fails === 2, '  틀린 횟수가 오른다', refreshed.fails);
 ok(/표 기준/.test(refreshed.html || ''), '  본문이 지금 문구로 바뀐다', refreshed.html);
 
+console.log('\n── 자료에서 뺀 문제의 노트는 불러올 때 버린다 ──');
+const dropped = await page.evaluate(() => {
+  const keep = { id: 'k1', mode: 22, title: '염산', html: 'x', qData: { f: 'HCl', parts: [[1, 'H^+'], [1, 'Cl^-']], hole: 0 } };
+  const gone = { id: 'g1', mode: 22, title: '아세트산', html: 'x', qData: { f: 'CH3COOH', parts: [[1, 'H^+'], [1, 'CH3COO^-']], hole: 0 } };
+  localStorage.setItem('chem_wrong_notes_v4', JSON.stringify([keep, gone]));
+  App.loadWrongNotes();
+  const ids = App.state.wrongNotes.map((n) => n.id);
+  App.state.wrongNotes = []; localStorage.removeItem('chem_wrong_notes_v4');
+  return ids;
+});
+ok(dropped.length === 1 && dropped[0] === 'k1', '  아세트산 노트는 버리고 염산 노트는 남긴다', dropped);
+const droppedH = await page.evaluate(() => {
+  const keep = { id: 'na', mode: 9, title: '나트륨', html: 'x', qData: { z: 11 } };
+  const gone = { id: 'h', mode: 9, title: '수소', html: 'x', qData: { z: 1 } };
+  localStorage.setItem('chem_wrong_notes_v4', JSON.stringify([keep, gone]));
+  App.loadWrongNotes();
+  const ids = App.state.wrongNotes.map((n) => n.id);
+  App.state.wrongNotes = []; localStorage.removeItem('chem_wrong_notes_v4');
+  return ids;
+});
+ok(droppedH.length === 1 && droppedH[0] === 'na', '  「이온 되기」 수소 노트는 버리고 나트륨 노트는 남긴다', droppedH);
+
 ok(boom.length === 0, '콘솔 예외 없음', boom);
 await b.close();
 console.log(fail ? `\n❌ 오답노트 ${fail}건 실패` : '\n✅ 오답노트 통과');
